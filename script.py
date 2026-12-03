@@ -5,8 +5,8 @@ from telethon import TelegramClient
 # Ваши данные из my.telegram.org
 import os
 
-api_id = int(os.environ["api_id"])
-api_hash = os.environ["hash_id"]
+api_id = int(os.environ["API_ID"])
+api_hash = os.environ["HASH_ID"]
 # Список чатов (username или ID)
 CHATS = ['@chat_one_username', '@chat_two_username']
 COMMAND = "/open DELTARUNE"
