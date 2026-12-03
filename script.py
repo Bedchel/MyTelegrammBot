@@ -3,7 +3,10 @@ import random
 from telethon import TelegramClient
 
 # Ваши данные из my.telegram.org
-api_id = 14915416750443
+import os
+
+api_id = int(os.environ["TELEGRAM_API_ID"])
+api_hash = os.environ["TELEGRAM_API_HASH"]
 # Список чатов (username или ID)
 CHATS = ['@chat_one_username', '@chat_two_username']
 COMMAND = "/open DELTARUNE"
