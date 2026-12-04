@@ -3,12 +3,10 @@ import os
 from telethon import TelegramClient
 from telethon.sessions import StringSession
 
-# Берем данные из переменных окружения
 API_ID = int(os.environ["API_ID"])
 API_HASH = os.environ["API_HASH"]
 SESSION = os.environ["TELEGRAM_SESSION"].strip()
 
-# Список чатов или бот (например, ['@deltarune_cases_bot'])
 CHATS = ['@deltarune_cases_bot']
 COMMAND = "/open DELTARUNE"
 
@@ -21,7 +19,6 @@ async def process_chat(client, chat):
         print(f"[{chat}] Ошибка при отправке: {e}", flush=True)
         return
 
-    # Ждем ответ от бота (до 10 секунд)
     for _ in range(10):
         await asyncio.sleep(1)
         async for message in client.iter_messages(chat, limit=5, min_id=sent_msg.id):
@@ -30,7 +27,6 @@ async def process_chat(client, chat):
 
             text_lower = message.text.lower()
 
-            # Если нужно подтвердить открытие кнопкой
             if "подтверди открытие кейса" in text_lower and message.buttons:
                 for row in message.buttons:
                     for button in row:
@@ -39,21 +35,34 @@ async def process_chat(client, chat):
                             print(f"[{chat}] ✅ Кнопка 'Открыть кейс' нажата!", flush=True)
                             return
 
-            # Если кейс уже на кулдауне
             if "на кулдауне" in text_lower or "попробуй через" in text_lower:
                 print(f"[{chat}] ⏳ Кейс на кулдауне: {message.text.splitlines()[0]}", flush=True)
                 return
 
 
 async def main():
-    async with TelegramClient(StringSession(SESSION), API_ID, API_HASH) as client:
-        print("Юзербот запущен для разовой проверки!", flush=True)
+    if not SESSION:
+        raise ValueError("Секрет TELEGRAM_SESSION пустой!")
 
+    client = TelegramClient(StringSession(SESSION), API_ID, API_HASH)
+    print("Подключаемся к Telegram...", flush=True)
+    
+    # Таймаут 15 секунд на подключение, чтобы не висеть вечно
+    await asyncio.wait_for(client.connect(), timeout=15)
+
+    # Проверяем, авторизована ли сессия (вместо зависания на вводе номера)
+    if not await client.is_user_authorized():
+        raise RuntimeError("Сессия недействительна или слетела! Сгенерируйте новую TELEGRAM_SESSION.")
+
+    print("Юзербот успешно авторизован!", flush=True)
+
+    try:
         for chat in CHATS:
             await process_chat(client, chat)
             await asyncio.sleep(3)
-
-        print("Работа завершена. Ожидаем следующего запуска по расписанию.", flush=True)
+    finally:
+        await client.disconnect()
+        print("Работа завершена.", flush=True)
 
 
 if __name__ == '__main__':
