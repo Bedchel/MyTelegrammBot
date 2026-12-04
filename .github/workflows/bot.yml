@@ -1,9 +1,9 @@
-name: Telegram Bot
+name: Telegram Bot Loop With Auto-Restart
 
 on:
-  schedule:
-    - cron: "*/30 * * * *"
   workflow_dispatch:
+  repository_dispatch:
+    types: [restart_bot]
 
 concurrency:
   group: telegram-bot
@@ -12,7 +12,6 @@ concurrency:
 jobs:
   run-bot:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
 
     steps:
       - name: Download repository
@@ -26,11 +25,12 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install telethon
+          pip install telethon requests
 
       - name: Run Telegram Bot
         env:
           API_ID: ${{ secrets.API_ID }}
           API_HASH: ${{ secrets.API_HASH }}
           TELEGRAM_SESSION: ${{ secrets.TELEGRAM_SESSION }}
+          MY_GITHUB_TOKEN: ${{ secrets.MY_GITHUB_TOKEN }}
         run: python -u script.py
