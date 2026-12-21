@@ -276,7 +276,7 @@ async def main():
 
     try:
         for circle in range(7):
-            print(f"\n--- Круг {circle + 1}/10 ---", flush=True)
+            print(f"\n--- Круг {circle + 1}/7 ---", flush=True)
 
             if not client.is_connected():
                 await client.connect()
@@ -284,10 +284,18 @@ async def main():
             cooldown = await process_full_cycle(client)
 
             if cooldown > 0:
-                extra_delay = random.randint(3, 180) + 600
-                sleep_time = cooldown + extra_delay
-                print(f"⏱️ Кулдаун: {cooldown} сек ({cooldown // 60}м {cooldown % 60}с)", flush=True)
-                print(f"😴 Спим: {sleep_time} сек ({sleep_time // 60}м {sleep_time % 60}с) [+{extra_delay}с рандом]", flush=True)
+                if cooldown <= 120:
+                    # Короткий таймер от ошибки ("Слишком много ошибок"): спим от 1.3 до 3 минут (78–180 с)
+                    sleep_time = max(cooldown, 0) + random.randint(18, 120)
+                    sleep_time = max(78, min(sleep_time, 180))
+                    print(f"⚠️ Ошибка/короткий кулдаун: {cooldown} сек", flush=True)
+                    print(f"😴 Повторим через: {sleep_time} сек ({sleep_time // 60}м {sleep_time % 60}с)", flush=True)
+                else:
+                    # Обычный кулдаун кейса: твоя стандартная пауза + 10–13 минут
+                    extra_delay = random.randint(3, 180) + 600
+                    sleep_time = cooldown + extra_delay
+                    print(f"⏱️ Кулдаун: {cooldown} сек ({cooldown // 60}м {cooldown % 60}с)", flush=True)
+                    print(f"😴 Спим: {sleep_time} сек ({sleep_time // 60}м {sleep_time % 60}с) [+{extra_delay}с рандом]", flush=True)
             else:
                 sleep_time = random.randint(1830, 1920) + 600
                 print(f"😴 Таймер не найден. Спим рандомно: {sleep_time} сек ({sleep_time // 60}м {sleep_time % 60}с)", flush=True)
