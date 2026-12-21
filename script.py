@@ -275,7 +275,7 @@ async def main():
     print("Юзербот успешно авторизован!", flush=True)
 
     try:
-        for circle in range(10):
+        for circle in range(7):
             print(f"\n--- Круг {circle + 1}/10 ---", flush=True)
 
             if not client.is_connected():
