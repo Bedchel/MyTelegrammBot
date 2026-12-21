@@ -15,7 +15,7 @@ REPO = os.getenv("GITHUB_REPOSITORY", "").strip()
 
 MAIN_BOT = '@deltarune_cases_bot'
 COMMAND_MAIN_CASES = "/open DELTARUNE"
-DEFAULT_SLEEP_TIME = 2730  # 45.5 минут, если кулдаун не распознан
+DEFAULT_SLEEP_TIME = 2130  # 35.5 минут, если кулдаун не распознан
 
 
 def restart_workflow():
@@ -138,7 +138,7 @@ async def main():
             cooldown = await process_full_cycle(client)
 
             if cooldown > 0:
-                sleep_time = cooldown + 930
+                sleep_time = cooldown + 330
                 print(f"⏱️ Кулдаун: {cooldown} сек ({cooldown // 60}м {cooldown % 60}с)", flush=True)
                 print(f"😴 Спим: {sleep_time} сек ({sleep_time // 60}м {sleep_time % 60}с)", flush=True)
             else:
