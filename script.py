@@ -3,6 +3,8 @@ import random
 import re
 import os
 from collections import Counter
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 import requests
 from telethon import TelegramClient
 from telethon.sessions import StringSession
@@ -17,6 +19,7 @@ REPO = os.getenv("GITHUB_REPOSITORY", "").strip()
 
 MAIN_BOT = '@deltarune_cases_bot'
 COMMAND_MAIN_CASES = "/open DELTARUNE"
+LOCAL_TZ = ZoneInfo("Europe/Berlin")
 
 # Словарь для задания "Выбери символ по слову «...»"
 # Пополняй его, если в логах появятся незнакомые слова
@@ -59,6 +62,36 @@ EMOJI_WORDS = {
     "виноград": "🍇",
     "велосипед": "🚲",
 }
+
+
+def get_sleep_until_active():
+    """
+    Возвращает 0, если сейчас рабочее время.
+    Если сейчас 'тихий час', возвращает количество секунд до следующего разрешения.
+    Будни: активно 14:30 - 21:00
+    Выходные: активно 08:30 - 22:00
+    """
+    now = datetime.now(LOCAL_TZ)
+    weekday = now.weekday()  # 0 = пн ... 4 = пт, 5 = сб, 6 = вс
+    current_minutes = now.hour * 60 + now.minute
+
+    if weekday < 5:
+        start_min, end_min = 14 * 60 + 30, 21 * 60
+    else:
+        start_min, end_min = 8 * 60 + 30, 22 * 60
+
+    if start_min <= current_minutes < end_min:
+        return 0
+
+    if current_minutes < start_min:
+        next_start = now.replace(hour=start_min // 60, minute=start_min % 60, second=0, microsecond=0)
+    else:
+        tomorrow = now + timedelta(days=1)
+        next_start_min = (14 * 60 + 30) if tomorrow.weekday() < 5 else (8 * 60 + 30)
+        next_start = tomorrow.replace(hour=next_start_min // 60, minute=next_start_min % 60, second=0, microsecond=0)
+
+    seconds_to_wait = int((next_start - now).total_seconds())
+    return max(seconds_to_wait, 60)
 
 
 def restart_workflow():
@@ -280,6 +313,22 @@ async def main():
     try:
         for circle in range(7):
             print(f"\n--- Круг {circle + 1}/7 ---", flush=True)
+
+            # Проверяем, можно ли сейчас писать по расписанию
+            quiet_sleep = get_sleep_until_active()
+            if quiet_sleep > 0:
+                extra = random.randint(60, 720)
+                total_quiet = quiet_sleep + extra
+                # Спим максимум 4 часа (14400 с), а потом сразу выходим и перезапускаем Workflow
+                chunk = min(total_quiet, 14400)
+                now_str = datetime.now(LOCAL_TZ).strftime("%H:%M")
+                print(
+                    f"🌙 Сейчас тихий час ({now_str} по Берлину). "
+                    f"Спим {chunk // 60} мин. и перезапускаем сессию.",
+                    flush=True
+                )
+                await asyncio.sleep(chunk)
+                break  # ← гарантированно выходим в finally -> restart_workflow()
 
             if not client.is_connected():
                 await client.connect()
