@@ -329,7 +329,18 @@ async def main():
                 )
                 await asyncio.sleep(chunk)
                 break  # ← гарантированно выходим в finally -> restart_workflow()
-
+                
+            # Случайный пропуск кейса (~4% шанс = примерно 1 пропуск в 2–3 дня)
+            if random.random() < 0.04:
+                skip_sleep = random.randint(1800, 2700)  # спим 30–45 минут, пропуская этот кейс
+                print(
+                    f"🎲 Случайный пропуск кейса для реалистичности! "
+                    f"Спим {skip_sleep // 60}м {skip_sleep % 60}с.",
+                    flush=True
+                )
+                
+                await asyncio.sleep(skip_sleep)
+                continue
             if not client.is_connected():
                 await client.connect()
 
