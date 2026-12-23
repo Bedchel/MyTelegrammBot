@@ -2,6 +2,7 @@ import asyncio
 import random
 import re
 import os
+import time
 from collections import Counter
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -310,6 +311,9 @@ async def main():
 
     print("Юзербот успешно авторизован!", flush=True)
 
+    session_start = time.monotonic()
+    MAX_SESSION_SECONDS = int(4.5 * 3600)  # жёсткий потолок: 4.5 часа (с запасом до лимита 6ч)
+
     try:
         for circle in range(7):
             print(f"\n--- Круг {circle + 1}/7 ---", flush=True)
@@ -319,8 +323,16 @@ async def main():
             if quiet_sleep > 0:
                 extra = random.randint(60, 720)
                 total_quiet = quiet_sleep + extra
-                # Спим максимум 4 часа (14400 с), а потом сразу выходим и перезапускаем Workflow
-                chunk = min(total_quiet, 14400)
+                elapsed = time.monotonic() - session_start
+                remaining_budget = MAX_SESSION_SECONDS - elapsed
+
+                # Если осталось меньше 5 минут бюджета — сразу перезапускаемся
+                if remaining_budget < 300:
+                    print("⏱️ Лимит сессии почти исчерпан перед тихим часом. Перезапускаемся...", flush=True)
+                    break
+
+                # Спим не дольше остатка бюджета сессии (максимум 4 часа)
+                chunk = int(min(total_quiet, 14400, remaining_budget))
                 now_str = datetime.now(LOCAL_TZ).strftime("%H:%M")
                 print(
                     f"🌙 Сейчас тихий час ({now_str} по Берлину). "
@@ -329,7 +341,7 @@ async def main():
                 )
                 await asyncio.sleep(chunk)
                 break  # ← гарантированно выходим в finally -> restart_workflow()
-                
+
             # Случайный пропуск кейса (~4% шанс = примерно 1 пропуск в 2–3 дня)
             if random.random() < 0.04:
                 skip_sleep = random.randint(1800, 2700)  # спим 30–45 минут, пропуская этот кейс
@@ -338,9 +350,12 @@ async def main():
                     f"Спим {skip_sleep // 60}м {skip_sleep % 60}с.",
                     flush=True
                 )
-                
+                if (time.monotonic() - session_start) + skip_sleep >= MAX_SESSION_SECONDS:
+                    print("⏱️ Сон пропуска превысил бы лимит 4.5 ч. Перезапускаемся...", flush=True)
+                    break
                 await asyncio.sleep(skip_sleep)
                 continue
+
             if not client.is_connected():
                 await client.connect()
 
@@ -364,6 +379,9 @@ async def main():
                 print(f"😴 Таймер не найден. Спим рандомно: {sleep_time} сек ({sleep_time // 60}м {sleep_time % 60}с)", flush=True)
 
             print(f"Круг {circle + 1} завершен.", flush=True)
+            if (time.monotonic() - session_start) + sleep_time >= MAX_SESSION_SECONDS:
+                print("⏱️ Следующий сон превысил бы лимит 4.5 ч. Завершаем сессию и перезапускаемся...", flush=True)
+                break
             await asyncio.sleep(sleep_time)
     finally:
         await client.disconnect()
