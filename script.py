@@ -69,7 +69,7 @@ def get_sleep_until_active():
     """
     Возвращает 0, если сейчас рабочее время.
     Если сейчас 'тихий час', возвращает количество секунд до следующего разрешения.
-    Будни: активно 14:30 - 21:00
+    Будни: активно 10:30 - 21:00
     Выходные: активно 08:30 - 22:00
     """
     now = datetime.now(LOCAL_TZ)
@@ -77,7 +77,7 @@ def get_sleep_until_active():
     current_minutes = now.hour * 60 + now.minute
 
     if weekday < 5:
-        start_min, end_min = 14 * 60 + 30, 21 * 60
+        start_min, end_min = 10 * 60 + 30, 21 * 60
     else:
         start_min, end_min = 8 * 60 + 30, 22 * 60
 
