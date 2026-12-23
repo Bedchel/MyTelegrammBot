@@ -18,7 +18,7 @@ GITHUB_TOKEN = os.getenv("MY_GITHUB_TOKEN", "").strip()
 REPO = os.getenv("GITHUB_REPOSITORY", "").strip()
 
 MAIN_BOT = '@deltarune_cases_bot'
-COMMAND_MAIN_CASES = "/open DELTARUNE"
+COMMAND_MAIN_CASES = "Дельтакейсики"
 LOCAL_TZ = ZoneInfo("Europe/Berlin")
 
 # Словарь для задания "Выбери символ по слову «...»"
@@ -180,7 +180,7 @@ def find_captcha_button(message):
 
 
 async def send_command_to_bot(client):
-    """Шлет /open DELTARUNE в ЛС боту, проходит капчу и возвращает (кулдаун, была_ли_кнопка)."""
+    """Шлет Дельтакейсики в ЛС боту, проходит капчу и возвращает (кулдаун, была_ли_кнопка)."""
     try:
         sent_msg = await client.send_message(MAIN_BOT, COMMAND_MAIN_CASES, silent=True)
         print(f"[{MAIN_BOT}] Отправлена команда: '{COMMAND_MAIN_CASES}'", flush=True)
