@@ -395,22 +395,23 @@ async def send_command_to_bot(client):
                     return random.randint(62, 75), False
 
                 btn, reason = find_captcha_button(message)
+                btn, reason = find_captcha_button(message)
+                btn, reason = find_captcha_button(message)
                 if btn:
                     try:
                         # Имитируем время на чтение и поиск кнопки
                         think_time = random.uniform(1.2, 3.2)
                         await asyncio.sleep(think_time)
 
-                        await btn.click()
+                        result = await btn.click()
                         last_captcha_state = current_state
                         attempts += 1
-                        button_clicked = True
                         step_info = "шаг 1" if "шаг 1" in text_lower else ("шаг 2" if "шаг 2" in text_lower else "капча")
                         print(
-                            f"[{MAIN_BOT}] 🧩 {step_info} (попытка {attempts}): нажал '{btn.text}' ({reason}) через {think_time:.1f}с",
+                            f"[{MAIN_BOT}] 🧩 {step_info} (попытка {attempts}): нажал '{btn.text}' ({reason}) через {think_time:.1f}с | ответ: {getattr(result, 'message', 'ok')}",
                             flush=True
                         )
-                        await asyncio.sleep(random.uniform(1.2, 2.5))
+                        await asyncio.sleep(random.uniform(1.5, 2.5))
                         break
                     except Exception as e:
                         print(f"[{MAIN_BOT}] ❌ Ошибка нажатия кнопки капчи: {e}", flush=True)
