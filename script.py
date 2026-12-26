@@ -88,7 +88,7 @@ def get_sleep_until_active():
         next_start = now.replace(hour=start_min // 60, minute=start_min % 60, second=0, microsecond=0)
     else:
         tomorrow = now + timedelta(days=1)
-        next_start_min = (14 * 60 + 30) if tomorrow.weekday() < 5 else (8 * 60 + 30)
+        next_start_min = (10 * 60 + 30) if tomorrow.weekday() < 5 else (8 * 60 + 30)
         next_start = tomorrow.replace(hour=next_start_min // 60, minute=next_start_min % 60, second=0, microsecond=0)
 
     seconds_to_wait = int((next_start - now).total_seconds())
@@ -363,19 +363,19 @@ async def main():
 
             if cooldown > 0:
                 if cooldown <= 120:
-                    # Короткий таймер от ошибки ("Слишком много ошибок"): спим от 1.3 до 3 минут (78–180 с)
-                    sleep_time = max(cooldown, 0) + random.randint(18, 120)
+                    # Короткий таймер от ошибки ("Слишком много ошибок"): спим от 1.3 до 2.7 минут (78–160 с)
+                    sleep_time = max(cooldown, 0) + random.randint(18, 100)
                     sleep_time = max(78, min(sleep_time, 180))
                     print(f"⚠️ Ошибка/короткий кулдаун: {cooldown} сек", flush=True)
                     print(f"😴 Повторим через: {sleep_time} сек ({sleep_time // 60}м {sleep_time % 60}с)", flush=True)
                 else:
-                    # Обычный кулдаун кейса: твоя стандартная пауза + 10–13 минут
-                    extra_delay = random.randint(3, 180) + 600
+                    # Обычный кулдаун кейса: твоя стандартная пауза + 0,3–10.9 минут
+                    extra_delay = random.randint(20, 650)
                     sleep_time = cooldown + extra_delay
                     print(f"⏱️ Кулдаун: {cooldown} сек ({cooldown // 60}м {cooldown % 60}с)", flush=True)
                     print(f"😴 Спим: {sleep_time} сек ({sleep_time // 60}м {sleep_time % 60}с) [+{extra_delay}с рандом]", flush=True)
             else:
-                sleep_time = random.randint(1830, 1920) + 600
+                sleep_time = random.randint(1830, 2420)
                 print(f"😴 Таймер не найден. Спим рандомно: {sleep_time} сек ({sleep_time // 60}м {sleep_time % 60}с)", flush=True)
 
             print(f"Круг {circle + 1} завершен.", flush=True)
