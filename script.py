@@ -485,6 +485,8 @@ async def main():
     session_start = time.monotonic()
     MAX_SESSION_SECONDS = int(4.5 * 3600)  # жёсткий потолок: 4.5 часа (с запасом до лимита 6ч)
 
+    recycled_this_session = False
+    
     try:
         for circle in range(7):
             print(f"\n--- Круг {circle + 1}/7 ---", flush=True)
@@ -529,11 +531,12 @@ async def main():
 
             if not client.is_connected():
                 await client.connect()
-
+                
             cooldown = await process_full_cycle(client)
 
-            if circle == 0:
+            if not recycled_this_session:
                 await check_and_recycle_completed(client)
+                recycled_this_session = True
 
             if cooldown > 0:
                 if cooldown <= 120:
