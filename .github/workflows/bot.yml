@@ -33,4 +33,5 @@ jobs:
           API_HASH: ${{ secrets.API_HASH }}
           TELEGRAM_SESSION: ${{ secrets.TELEGRAM_SESSION }}
           MY_GITHUB_TOKEN: ${{ secrets.MY_GITHUB_TOKEN }}
+          LOG_CHAT: ${{ secrets.LOG_CHAT }}
         run: python -u script.py
