@@ -14,6 +14,7 @@ from telethon.sessions import StringSession
 API_ID = int(os.environ["API_ID"])
 API_HASH = os.environ["API_HASH"]
 SESSION_STRING = os.environ["TELEGRAM_SESSION"].strip()
+LOG_CHAT = os.getenv("LOG_CHAT", "").strip()
 
 GITHUB_TOKEN = os.getenv("MY_GITHUB_TOKEN", "").strip()
 REPO = os.getenv("GITHUB_REPOSITORY", "").strip()
@@ -22,9 +23,8 @@ MAIN_BOT = '@deltarune_cases_bot'
 COMMAND_MAIN_CASES = "Дельтакейсики"
 LOCAL_TZ = ZoneInfo("Europe/Berlin")
 
-# Настройки автопереработки выполненных целей из /wishlist
+# Настройки отслеживания выполненных целей из /wishlist
 RECYCLE_ENABLED = True
-RECYCLE_DRY_RUN = True      # True = только лог; False = реально отправлять /recycle и подтверждать
 RECYCLE_KEEP_BELOW = 1      # Сколько оставлять ниже цели (1 = для цели 100 оставит 99)
 
 # Словарь для задания "Выбери символ по слову «...»"
@@ -227,11 +227,15 @@ def parse_page_indicator(text: str):
 
 
 async def check_and_recycle_completed(client):
-    """Проходит по всем страницам /wishlist и перерабатывает выполненные цели."""
+    """Проходит по всем страницам /wishlist и отправляет выполненные цели в LOG_CHAT."""
     if not RECYCLE_ENABLED:
         return
 
-    print(f"\n[{MAIN_BOT}] ♻️ Проверяем /wishlist на выполненные цели...", flush=True)
+    if not LOG_CHAT:
+        print(f"[{MAIN_BOT}] ⚠️ Секрет LOG_CHAT не задан, пропускаем отправку списка целей.", flush=True)
+        return
+
+    print(f"\n[{MAIN_BOT}] 📋 Проверяем /wishlist на выполненные цели...", flush=True)
     try:
         sent = await client.send_message(MAIN_BOT, "/wishlist", silent=True)
     except Exception as e:
@@ -252,7 +256,7 @@ async def check_and_recycle_completed(client):
         print(f"[{MAIN_BOT}] ⚠️ Не удалось получить ответ на /wishlist.", flush=True)
         return
 
-    to_recycle = []
+    completed_goals = []
     seen_pages = set()
 
     for _ in range(25):
@@ -267,7 +271,7 @@ async def check_and_recycle_completed(client):
                     target_left = c["goal"] - RECYCLE_KEEP_BELOW
                     amount = c["have"] - target_left
                     if amount > 0:
-                        to_recycle.append((c["name"], amount, c["have"], c["goal"]))
+                        completed_goals.append((c["name"], amount, c["have"], c["goal"]))
 
         if cur_page and total_pages and cur_page >= total_pages:
             break
@@ -314,41 +318,27 @@ async def check_and_recycle_completed(client):
                         pass
                     break
 
-    if not to_recycle:
-        print(f"[{MAIN_BOT}] ♻️ Выполненных целей в /wishlist нет.", flush=True)
+    if not completed_goals:
+        print(f"[{MAIN_BOT}] 📋 Выполненных целей в /wishlist нет.", flush=True)
         return
 
-    print(f"[{MAIN_BOT}] ♻️ Найдено выполненных целей: {len(to_recycle)}", flush=True)
-    for name, amount, have, goal in to_recycle:
-        cmd = f"/recycle {name} {amount}"
-        if RECYCLE_DRY_RUN:
-            print(
-                f"[{MAIN_BOT}] [DRY_RUN] Переработал бы: '{cmd}' (было {have}/{goal}, останется {have - amount})",
-                flush=True
-            )
-            continue
+    print(f"[{MAIN_BOT}] 📋 Найдено выполненных целей: {len(completed_goals)}", flush=True)
+    now_str = datetime.now(LOCAL_TZ).strftime("%Y-%m-%d %H:%M")
 
-        try:
-            r_sent = await client.send_message(MAIN_BOT, cmd, silent=True)
-            print(
-                f"[{MAIN_BOT}] ♻️ Отправлено: '{cmd}' (было {have}/{goal}, останется {have - amount})",
-                flush=True
+    try:
+        target_entity = await client.get_entity(LOG_CHAT)
+        for name, amount, have, goal in completed_goals:
+            extra_above_goal = have - goal
+            note = (
+                f"📌 [{now_str}] {name}\n"
+                f"Есть: {have} / Цель: {goal} (+{extra_above_goal} сверх цели)\n"
+                f"Ориентир (чтобы оставить {goal - RECYCLE_KEEP_BELOW}): /recycle {name} {amount}"
             )
-            await asyncio.sleep(random.uniform(1.5, 2.5))
-
-            # Подтверждаем переработку в сообщении "Подтверждение переработки"
-            async for msg in client.iter_messages(MAIN_BOT, limit=4, min_id=r_sent.id):
-                if msg.text and "подтверждение переработки" in msg.text.lower() and msg.buttons:
-                    for row in msg.buttons:
-                        for btn in row:
-                            if "подтвердить" in btn.text.lower():
-                                await asyncio.sleep(random.uniform(0.8, 1.8))
-                                await btn.click()
-                                print(f"[{MAIN_BOT}] ✅ Нажата кнопка: '{btn.text}'", flush=True)
-                                break
-            await asyncio.sleep(random.uniform(2.0, 4.0))
-        except Exception as e:
-            print(f"[{MAIN_BOT}] ❌ Ошибка при переработке '{name}': {e}", flush=True)
+            await client.send_message(target_entity, note, silent=True)
+            print(f"[{MAIN_BOT}] ✉️ Отправлено в чат логов: {name} ({have}/{goal})", flush=True)
+            await asyncio.sleep(random.uniform(1.2, 2.5))
+    except Exception as e:
+        print(f"[{MAIN_BOT}] ❌ Ошибка при отправке в LOG_CHAT: {e}", flush=True)
 
 
 async def send_command_to_bot(client):
@@ -486,7 +476,7 @@ async def main():
     MAX_SESSION_SECONDS = int(4.5 * 3600)  # жёсткий потолок: 4.5 часа (с запасом до лимита 6ч)
 
     recycled_this_session = False
-    
+
     try:
         for circle in range(7):
             print(f"\n--- Круг {circle + 1}/7 ---", flush=True)
@@ -531,7 +521,7 @@ async def main():
 
             if not client.is_connected():
                 await client.connect()
-                
+
             cooldown = await process_full_cycle(client)
 
             if not recycled_this_session:
