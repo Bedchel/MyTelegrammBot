@@ -453,7 +453,7 @@ async def process_full_cycle(client):
     cooldown, button_clicked = await send_command_to_bot(client)
 
     if button_clicked or cooldown == 0:
-        await asyncio.sleep(random.uniform(2.5, 5.5))
+        await asyncio.sleep(random.uniform(1.5, 3.5))
         print(f"[{MAIN_BOT}] Запрашиваем таймер до следующего кейса...", flush=True)
         second_cooldown, _ = await send_command_to_bot(client)
         if second_cooldown > 0:
